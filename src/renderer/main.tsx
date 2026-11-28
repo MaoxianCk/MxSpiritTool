@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider, createHashRouter } from "react-router";
 
 import { App } from "./App";
-import { AboutPage } from "./pages/AboutPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { HomePage } from "./pages/HomePage";
 
@@ -17,7 +16,6 @@ const router = createHashRouter([
     children: [
       { index: true, Component: HomePage },
       { path: "split-spirit", Component: DashboardPage },
-      { path: "about", Component: AboutPage },
     ],
   },
 ]);

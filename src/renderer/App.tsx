@@ -1,5 +1,4 @@
 import { makeStyles, Tab, TabList, tokens } from "@fluentui/react-components";
-import { DataTrending16Regular, Home16Regular, Info16Regular } from "@fluentui/react-icons";
 import { Outlet, useLocation, useNavigate } from "react-router";
 
 const useStyles = makeStyles({

@@ -1,7 +1,7 @@
 import { join } from "node:path";
 
 import { IpcChannels, type Versions } from "@shared/ipc";
-import { BrowserWindow, app, ipcMain } from "electron";
+import { BrowserWindow, app, ipcMain, dialog, type OpenDialogOptions } from "electron";
 
 const createWindow = (): void => {
   const window = new BrowserWindow({
@@ -28,6 +28,17 @@ const registerIpcHandlers = (): void => {
     chromium: process.versions.chrome ?? "unknown",
     node: process.versions.node,
   }));
+  ipcMain.handle('dialog:openFile', async (_event, properties: OpenDialogOptions["properties"]) => {
+      const { canceled, filePaths } = await dialog.showOpenDialog({
+        properties
+      })
+      if (!canceled) {
+        return filePaths
+      } else {
+        return null
+      }
+    }
+  )
 };
 
 void app.whenReady().then(() => {

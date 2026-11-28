@@ -19,4 +19,5 @@ export interface Versions {
  */
 export interface RendererApi {
   getVersions: () => Promise<Versions>;
+  openFile: (properties: string[]) => Promise<string[] | null>;
 }
