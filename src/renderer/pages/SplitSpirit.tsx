@@ -140,7 +140,7 @@ export const SplitSpirit = () => {
             isFolder && <div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 {/* <div> */}
-                  <Label weight="semibold">文件夹参数</Label>
+                <Label weight="semibold">文件夹参数</Label>
                 {/* </div> */}
                 <Checkbox label="包含子文件夹" labelPosition="before" checked={options.isRecursive} onChange={(e, data) => handleChange("isRecursive", data.checked)} />
               </div>
@@ -167,22 +167,16 @@ export const SplitSpirit = () => {
                 <MxNumberInput className={styles.numInput} value={options.splitColNum} min={1}
                   onChange={(newValue) => handleChange("splitColNum", newValue)} /></div>
             </div>
-            
+
           </div>
         </Card>
         <Card style={{ flex: 1 }}>
           {filepaths.length === 0 ? (
             <h1>先选择文件/文件夹</h1>
           ) : (
-            <h1>Preview</h1>
+            <MxImage filePath={filepaths[0]} row={options.splitRowNum} col={options.splitColNum} autoSplit={options.splitAuto} />
           )
           }
-
-          <pre>
-            {JSON.stringify(options, null, 2)}
-          </pre>
-
-          <MxImage filePath={filepaths[0]} row={options.splitRowNum} col={options.splitColNum} autoSplit={options.splitAuto} />
         </Card>
       </div>
 
