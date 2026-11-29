@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider, createHashRouter } from "react-router";
 
 import { App } from "./App";
-import { DashboardPage } from "./pages/DashboardPage";
+import { SplitSpirit } from "./pages/SplitSpirit";
 import { HomePage } from "./pages/HomePage";
 
 // Hash routing keeps navigation working when the packaged app is
@@ -15,7 +15,7 @@ const router = createHashRouter([
     Component: App,
     children: [
       { index: true, Component: HomePage },
-      { path: "split-spirit", Component: DashboardPage },
+      { path: "split-spirit", Component: SplitSpirit },
     ],
   },
 ]);

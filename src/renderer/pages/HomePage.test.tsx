@@ -11,6 +11,8 @@ const api: RendererApi = {
     chromium: "142.0.0",
     node: "24.0.0",
   }),
+  openFile: vi.fn(),
+  readImageFile: vi.fn(),
 };
 
 vi.stubGlobal("api", api);
