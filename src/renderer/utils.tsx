@@ -14,8 +14,16 @@ export const splitImageAndSave = async (srcPath: string[],
     outputDir: string,
     suffix: string,
     splitRowNum: number,
-    splitColNum: number) => {
+    splitColNum: number): Promise<string[]> => {
     // 每个文件按这个后缀列表切分，换文件后重新开始使用第一个后缀，同一个文件切分的，依次循环使用后缀列表
     const suffixList = splitOutputSuffix(suffix);
 
+    const { savedFiles } = await window.api.splitImages({
+        srcPaths: srcPath,
+        outputDir,
+        suffixList,
+        splitRowNum,
+        splitColNum,
+    });
+    return savedFiles;
 }

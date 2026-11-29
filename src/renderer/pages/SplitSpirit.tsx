@@ -10,7 +10,8 @@ import {
   ListItem,
   makeStyles,
   Tooltip,
-  tokens
+  tokens,
+  CardFooter
 } from "@fluentui/react-components";
 import {
   ArrowDownRegular,
@@ -68,7 +69,7 @@ const openFileFilters = [
   },
 ];
 
-import { splitOutputSuffix } from "../utils";
+import { splitImageAndSave, splitOutputSuffix } from "../utils";
 
 
 
@@ -251,6 +252,13 @@ export const SplitSpirit = () => {
               {renderPreviewSuffix(options.outputSuffix, options.splitAuto, options.splitRowNum, options.splitColNum)}
             </div>
           </div>
+          <CardFooter>
+            <Button appearance="primary" disabled={filepaths.length === 0 || outputDir === ""}  onClick={
+              async () => {
+                await splitImageAndSave(filepaths, outputDir, options.outputSuffix, options.splitRowNum, options.splitColNum);
+              }
+            }>开始执行</Button>
+          </CardFooter>
         </Card>
         <Card style={{ flex: 1, minWidth: 0 }}>
           {filepaths.length === 0 && previewImgPath && previewImgPath !== "" ? (

@@ -1,8 +1,50 @@
-import { readFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { basename, extname, join } from "node:path";
 
-import { IpcChannels, type ImageFileInfo, type OpenFileOptions, type Versions } from "@shared/ipc";
+import {
+  IpcChannels,
+  type ImageFileInfo,
+  type OpenFileOptions,
+  type SplitImagesOptions,
+  type SplitImagesResult,
+  type Versions,
+} from "@shared/ipc";
 import { BrowserWindow, app, ipcMain, dialog, nativeImage } from "electron";
+
+const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"]);
+
+interface ImageSource {
+  filePath: string;
+  relativeDir: string;
+}
+
+/** Expands a file/folder path into the image files it contains. */
+const collectImageSources = async (sourcePath: string, recursive: boolean): Promise<ImageSource[]> => {
+  const sourceStat = await stat(sourcePath);
+  if (sourceStat.isFile()) {
+    return IMAGE_EXTENSIONS.has(extname(sourcePath).toLowerCase())
+      ? [{ filePath: sourcePath, relativeDir: "" }]
+      : [];
+  }
+  if (!sourceStat.isDirectory()) return [];
+
+  const sources: ImageSource[] = [];
+  const walk = async (currentDir: string, relativeDir: string): Promise<void> => {
+    const entries = await readdir(currentDir, { withFileTypes: true });
+    for (const entry of entries) {
+      const fullPath = join(currentDir, entry.name);
+      if (entry.isDirectory()) {
+        if (recursive) await walk(fullPath, join(relativeDir, entry.name));
+        continue;
+      }
+      if (IMAGE_EXTENSIONS.has(extname(entry.name).toLowerCase())) {
+        sources.push({ filePath: fullPath, relativeDir });
+      }
+    }
+  };
+  await walk(sourcePath, "");
+  return sources;
+};
 
 /** Extracts bits-per-pixel from PNG/JPEG headers; returns null when unknown. */
 const readBitDepth = (buffer: Buffer): number | null => {
@@ -78,6 +120,60 @@ const registerIpcHandlers = (): void => {
       size: buffer.length,
       bitDepth: readBitDepth(buffer),
     };
+  });
+  ipcMain.handle(IpcChannels.splitImages, async (_event, options: SplitImagesOptions): Promise<SplitImagesResult> => {
+    if (!options.outputDir) {
+      throw new Error("未指定输出目录");
+    }
+
+    const rows = Math.max(1, Math.floor(options.splitRowNum));
+    const cols = Math.max(1, Math.floor(options.splitColNum));
+    const cellCount = rows * cols;
+    const savedFiles: string[] = [];
+
+    for (const sourcePath of options.srcPaths) {
+      const sources = await collectImageSources(sourcePath, options.isRecursive ?? true);
+      for (const { filePath, relativeDir } of sources) {
+        const image = nativeImage.createFromPath(filePath);
+        if (image.isEmpty()) continue;
+
+        const { width, height } = image.getSize();
+        const outputDir = join(options.outputDir, relativeDir);
+        await mkdir(outputDir, { recursive: true });
+
+        const originalExt = extname(filePath);
+        const ext = originalExt.toLowerCase();
+        const outputExt = ext === ".jpg" || ext === ".jpeg" ? ".jpg" : ".png";
+        const fileName = basename(filePath, originalExt);
+
+        let cellIndex = 0;
+        for (let row = 0; row < rows; row += 1) {
+          for (let col = 0; col < cols; col += 1) {
+            const left = Math.round((width * col) / cols);
+            const right = Math.round((width * (col + 1)) / cols);
+            const top = Math.round((height * row) / rows);
+            const bottom = Math.round((height * (row + 1)) / rows);
+
+            if (right > left && bottom > top) {
+              const cropped = image.crop({ x: left, y: top, width: right - left, height: bottom - top });
+              const buffer = outputExt === ".jpg" ? cropped.toJPEG(100) : cropped.toPNG();
+              const suffix =
+                options.suffixList.length > 0
+                  ? options.suffixList[cellIndex % options.suffixList.length]
+                  : cellCount > 1
+                    ? `_${cellIndex}`
+                    : "";
+              const outputPath = join(outputDir, `${fileName}${suffix}${outputExt}`);
+              await writeFile(outputPath, buffer);
+              savedFiles.push(outputPath);
+            }
+            cellIndex += 1;
+          }
+        }
+      }
+    }
+
+    return { savedFiles };
   });
   ipcMain.handle('dialog:openFile', async (_event, options: OpenFileOptions = {}) => {
       const { canceled, filePaths } = await dialog.showOpenDialog(options)

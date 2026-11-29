@@ -13,6 +13,7 @@ const api: RendererApi = {
   }),
   openFile: vi.fn(),
   readImageFile: vi.fn(),
+  splitImages: vi.fn(),
 };
 
 vi.stubGlobal("api", api);

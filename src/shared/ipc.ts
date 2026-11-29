@@ -7,6 +7,7 @@
 export const IpcChannels = {
   getVersions: "app:get-versions",
   readImageFile: "app:read-image-file",
+  splitImages: "app:split-images",
 } as const;
 
 export interface Versions {
@@ -55,10 +56,30 @@ export interface ImageFileInfo {
 }
 
 /**
+ * Options for splitting images and saving the pieces.
+ */
+export interface SplitImagesOptions {
+  /** Image files and/or folders to split. */
+  srcPaths: string[];
+  outputDir: string;
+  /** Output name suffixes in cell order (row-major); cycled when shorter than the cell count. */
+  suffixList: string[];
+  splitRowNum: number;
+  splitColNum: number;
+  /** Whether folders are walked recursively; defaults to true. */
+  isRecursive?: boolean;
+}
+
+export interface SplitImagesResult {
+  savedFiles: string[];
+}
+
+/**
  * The API exposed to the renderer on `window.api` via the preload bridge.
  */
 export interface RendererApi {
   getVersions: () => Promise<Versions>;
   openFile: (options?: OpenFileOptions) => Promise<string[] | null>;
   readImageFile: (filePath: string) => Promise<ImageFileInfo>;
+  splitImages: (options: SplitImagesOptions) => Promise<SplitImagesResult>;
 }
