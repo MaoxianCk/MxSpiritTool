@@ -9,17 +9,24 @@ const ZOOM_STEP = 1.25;
 
 const clampZoom = (value: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 
+const GRID_COLOR = "#00ddffff";
+
 const useStyles = makeStyles({
   root: {
     position: "relative",
     display: "flex",
     flexDirection: "column",
     gap: "8px",
+    width: "100%",
+    maxWidth: "100%",
     height: "100%",
+    minWidth: 0,
     minHeight: 0,
   },
   viewport: {
     flex: 1,
+    minWidth: 0,
+    maxWidth: "100%",
     minHeight: 0,
     display: "flex",
     overflow: "auto",
@@ -281,7 +288,7 @@ export const MxImage = ({ className, style, filePath, row, col, autoSplit }: MxI
                   width="100%"
                   height="100%"
                   fill="none"
-                  stroke={tokens.colorPaletteRedForeground1}
+                  stroke={GRID_COLOR}
                   strokeWidth="1"
                 />
                 {Array.from({ length: cols - 1 }, (_, index) => {
@@ -293,7 +300,7 @@ export const MxImage = ({ className, style, filePath, row, col, autoSplit }: MxI
                       y1="0"
                       x2={x}
                       y2="100%"
-                      stroke={tokens.colorPaletteRedForeground1}
+                      stroke={GRID_COLOR}
                       strokeWidth="1"
                     />
                   );
@@ -307,7 +314,7 @@ export const MxImage = ({ className, style, filePath, row, col, autoSplit }: MxI
                       y1={y}
                       x2="100%"
                       y2={y}
-                      stroke={tokens.colorPaletteRedForeground1}
+                      stroke={GRID_COLOR}
                       strokeWidth="1"
                     />
                   );
