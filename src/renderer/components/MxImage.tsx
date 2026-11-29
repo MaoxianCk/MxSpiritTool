@@ -61,18 +61,11 @@ const useStyles = makeStyles({
     overflow: "visible",
     pointerEvents: "none",
   },
-  zoomBar: {
-    position: "absolute",
-    top: "12px",
-    right: "12px",
-    zIndex: 1,
+  toolbar: {
     display: "flex",
+    justifyContent: "flex-end",
     alignItems: "center",
     gap: "2px",
-    padding: "2px",
-    borderRadius: tokens.borderRadiusMedium,
-    backgroundColor: tokens.colorNeutralBackground1,
-    boxShadow: tokens.shadow4,
   },
   zoomButton: {
     minWidth: "auto",
@@ -109,6 +102,13 @@ const formatSize = (bytes: number): string => {
     index += 1;
   }
   return `${index === 0 ? value : value.toFixed(1)} ${units[index]}`;
+};
+
+/** Turns IPC error text such as "Error invoking remote method '…': Error: …" into a short message. */
+const formatLoadError = (error: unknown): string => {
+  const raw = error instanceof Error ? error.message : String(error);
+  const short = raw.replace(/^Error invoking remote method '[^']*':\s*(?:Error:\s*)?/, "").trim();
+  return short || "图片加载失败";
 };
 
 export interface MxImageProps {
@@ -163,7 +163,7 @@ export const MxImage = ({ className, style, filePath, row, col, autoSplit }: MxI
           setResult({
             filePath,
             info: null,
-            error: err instanceof Error ? err.message : String(err),
+            error: formatLoadError(err),
           });
         }
       },
@@ -259,9 +259,50 @@ export const MxImage = ({ className, style, filePath, row, col, autoSplit }: MxI
 
   const fitScale = info && info.width > 0 && viewportWidth > 0 ? Math.min(1, viewportWidth / info.width) : 1;
   const displayWidth = info ? Math.max(1, Math.round(info.width * fitScale * zoom)) : 0;
+  const unevenSplit = info ? info.width % cols !== 0 || info.height % rows !== 0 : false;
 
   return (
     <div className={mergeClasses(styles.root, className)} style={style}>
+      {info && (
+        <div className={styles.toolbar}>
+          <Button
+            className={styles.zoomButton}
+            appearance="subtle"
+            size="small"
+            title="适应窗口"
+            onClick={() => setZoom(1)}
+          >
+            适应窗口
+          </Button>
+          <Button
+            className={styles.zoomButton}
+            appearance="subtle"
+            size="small"
+            title="缩小"
+            onClick={() => setZoom(zoom / ZOOM_STEP)}
+          >
+            −
+          </Button>
+          <Button
+            className={styles.zoomButton}
+            appearance="subtle"
+            size="small"
+            title="重置为适应窗口"
+            onClick={() => setZoom(1)}
+          >
+            {Math.round(zoom * 100)}%
+          </Button>
+          <Button
+            className={styles.zoomButton}
+            appearance="subtle"
+            size="small"
+            title="放大"
+            onClick={() => setZoom(zoom * ZOOM_STEP)}
+          >
+            +
+          </Button>
+        </div>
+      )}
       <div
         className={mergeClasses(
           styles.viewport,
@@ -270,6 +311,9 @@ export const MxImage = ({ className, style, filePath, row, col, autoSplit }: MxI
         )}
         ref={viewportRef}
         onMouseDown={handleMouseDown}
+        onDoubleClick={() => {
+          if (info) setZoom(1);
+        }}
       >
         {info ? (
           <div className={styles.figure}>
@@ -328,44 +372,13 @@ export const MxImage = ({ className, style, filePath, row, col, autoSplit }: MxI
       </div>
 
       {info && (
-        <div className={styles.zoomBar}>
-          <Button
-            className={styles.zoomButton}
-            appearance="subtle"
-            size="small"
-            title="缩小"
-            onClick={() => setZoom(zoom / ZOOM_STEP)}
-          >
-            −
-          </Button>
-          <Button
-            className={styles.zoomButton}
-            appearance="subtle"
-            size="small"
-            title="重置缩放"
-            onClick={() => setZoom(1)}
-          >
-            {Math.round(zoom * 100)}%
-          </Button>
-          <Button
-            className={styles.zoomButton}
-            appearance="subtle"
-            size="small"
-            title="放大"
-            onClick={() => setZoom(zoom * ZOOM_STEP)}
-          >
-            +
-          </Button>
-        </div>
-      )}
-
-      {info && (
         <div className={styles.info}>
           <span>
             分辨率 {info.width} × {info.height}
           </span>
-          <span>
+          <span title={unevenSplit ? "宽或高不能整除行列数，各格尺寸会有 1px 差异" : undefined}>
             切分后 {Math.floor(info.width / cols)} × {Math.floor(info.height / rows)}
+            {unevenSplit ? "（不能整除，尺寸不均）" : ""}
           </span>
           <span>位图深度 {info.bitDepth === null ? "未知" : `${info.bitDepth} 位`}</span>
           <span>大小 {formatSize(info.size)}</span>

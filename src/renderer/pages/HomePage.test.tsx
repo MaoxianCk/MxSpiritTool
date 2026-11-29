@@ -14,6 +14,8 @@ const api: RendererApi = {
   openFile: vi.fn(),
   readImageFile: vi.fn(),
   splitImages: vi.fn(),
+  scanImages: vi.fn(),
+  openPath: vi.fn(),
 };
 
 vi.stubGlobal("api", api);

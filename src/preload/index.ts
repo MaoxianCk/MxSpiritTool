@@ -6,6 +6,8 @@ const api: RendererApi = {
   openFile: (options) => ipcRenderer.invoke('dialog:openFile', options),
   readImageFile: (filePath) => ipcRenderer.invoke(IpcChannels.readImageFile, filePath),
   splitImages: (options) => ipcRenderer.invoke(IpcChannels.splitImages, options),
+  scanImages: (options) => ipcRenderer.invoke(IpcChannels.scanImages, options),
+  openPath: (path) => ipcRenderer.invoke(IpcChannels.openPath, path),
 };
 
 contextBridge.exposeInMainWorld("api", api);

@@ -8,6 +8,8 @@ export const IpcChannels = {
   getVersions: "app:get-versions",
   readImageFile: "app:read-image-file",
   splitImages: "app:split-images",
+  scanImages: "app:scan-images",
+  openPath: "app:open-path",
 } as const;
 
 export interface Versions {
@@ -75,6 +77,14 @@ export interface SplitImagesResult {
 }
 
 /**
+ * Options for counting the images that a split run would process.
+ */
+export interface ScanImagesOptions {
+  srcPaths: string[];
+  isRecursive?: boolean;
+}
+
+/**
  * The API exposed to the renderer on `window.api` via the preload bridge.
  */
 export interface RendererApi {
@@ -82,4 +92,6 @@ export interface RendererApi {
   openFile: (options?: OpenFileOptions) => Promise<string[] | null>;
   readImageFile: (filePath: string) => Promise<ImageFileInfo>;
   splitImages: (options: SplitImagesOptions) => Promise<SplitImagesResult>;
+  scanImages: (options: ScanImagesOptions) => Promise<number>;
+  openPath: (path: string) => Promise<void>;
 }

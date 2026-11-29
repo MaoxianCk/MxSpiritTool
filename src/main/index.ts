@@ -5,11 +5,12 @@ import {
   IpcChannels,
   type ImageFileInfo,
   type OpenFileOptions,
+  type ScanImagesOptions,
   type SplitImagesOptions,
   type SplitImagesResult,
   type Versions,
 } from "@shared/ipc";
-import { BrowserWindow, app, ipcMain, dialog, nativeImage } from "electron";
+import { BrowserWindow, app, ipcMain, dialog, nativeImage, shell } from "electron";
 
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"]);
 
@@ -82,8 +83,8 @@ const readBitDepth = (buffer: Buffer): number | null => {
 
 const createWindow = (): void => {
   const window = new BrowserWindow({
-    width: 960,
-    height: 640,
+    width: 1280,
+    height: 720,
     webPreferences: {
       preload: join(import.meta.dirname, "../preload/index.cjs"),
       contextIsolation: true,
@@ -174,6 +175,17 @@ const registerIpcHandlers = (): void => {
     }
 
     return { savedFiles };
+  });
+  ipcMain.handle(IpcChannels.scanImages, async (_event, options: ScanImagesOptions): Promise<number> => {
+    let count = 0;
+    for (const sourcePath of options.srcPaths) {
+      count += (await collectImageSources(sourcePath, options.isRecursive ?? true)).length;
+    }
+    return count;
+  });
+  ipcMain.handle(IpcChannels.openPath, async (_event, path: string): Promise<void> => {
+    const error = await shell.openPath(path);
+    if (error) throw new Error(error);
   });
   ipcMain.handle('dialog:openFile', async (_event, options: OpenFileOptions = {}) => {
       const { canceled, filePaths } = await dialog.showOpenDialog(options)
