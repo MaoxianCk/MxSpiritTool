@@ -4,6 +4,8 @@ import { basename, extname, join } from "node:path";
 import {
   IpcChannels,
   type ImageFileInfo,
+  type ListImagesOptions,
+  type ListImagesResult,
   type OpenFileOptions,
   type ScanImagesOptions,
   type SplitImagesOptions,
@@ -13,6 +15,9 @@ import {
 import { BrowserWindow, app, ipcMain, dialog, nativeImage, shell } from "electron";
 
 const IMAGE_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"]);
+
+/** Longest edge of generated thumbnails, in pixels. */
+const THUMBNAIL_MAX_SIZE = 256;
 
 interface ImageSource {
   filePath: string;
@@ -45,6 +50,16 @@ const collectImageSources = async (sourcePath: string, recursive: boolean): Prom
   };
   await walk(sourcePath, "");
   return sources;
+};
+
+/** Flattens the given file/folder paths into image file paths in traversal order. */
+const collectImageFilePaths = async (srcPaths: string[], recursive: boolean): Promise<string[]> => {
+  const filePaths: string[] = [];
+  for (const sourcePath of srcPaths) {
+    const sources = await collectImageSources(sourcePath, recursive);
+    for (const source of sources) filePaths.push(source.filePath);
+  }
+  return filePaths;
 };
 
 /** Extracts bits-per-pixel from PNG/JPEG headers; returns null when unknown. */
@@ -121,6 +136,31 @@ const registerIpcHandlers = (): void => {
       size: buffer.length,
       bitDepth: readBitDepth(buffer),
     };
+  });
+  ipcMain.handle(IpcChannels.readImageThumbnail, async (_event, filePath: string): Promise<string> => {
+    const image = nativeImage.createFromPath(filePath);
+    if (image.isEmpty()) {
+      throw new Error(`无法读取图片: ${filePath}`);
+    }
+    const { width, height } = image.getSize();
+    const longestEdge = Math.max(width, height);
+    if (longestEdge <= THUMBNAIL_MAX_SIZE) {
+      return image.toDataURL();
+    }
+    const scale = THUMBNAIL_MAX_SIZE / longestEdge;
+    return image
+      .resize({
+        width: Math.max(1, Math.round(width * scale)),
+        height: Math.max(1, Math.round(height * scale)),
+        quality: "good",
+      })
+      .toDataURL();
+  });
+  ipcMain.handle(IpcChannels.listImages, async (_event, options: ListImagesOptions): Promise<ListImagesResult> => {
+    const allFiles = await collectImageFilePaths(options.srcPaths, options.isRecursive ?? true);
+    const offset = Math.max(0, Math.floor(options.offset ?? 0));
+    const limit = Math.max(1, Math.floor(options.limit ?? 24));
+    return { total: allFiles.length, files: allFiles.slice(offset, offset + limit) };
   });
   ipcMain.handle(IpcChannels.splitImages, async (_event, options: SplitImagesOptions): Promise<SplitImagesResult> => {
     if (!options.outputDir) {

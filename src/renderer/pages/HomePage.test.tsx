@@ -13,6 +13,8 @@ const api: RendererApi = {
   }),
   openFile: vi.fn(),
   readImageFile: vi.fn(),
+  readImageThumbnail: vi.fn(),
+  listImages: vi.fn(),
   splitImages: vi.fn(),
   scanImages: vi.fn(),
   openPath: vi.fn(),

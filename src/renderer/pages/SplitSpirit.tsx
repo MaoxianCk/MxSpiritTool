@@ -31,6 +31,7 @@ import {
 import { useEffect, useState, type ReactElement } from "react";
 import { MxNumberInput } from "../components/MxNumberInput";
 import { MxImage } from "../components/MxImage";
+import { MxThumbnailGrid } from "../components/MxThumbnailGrid";
 import { splitImageAndSave, splitOutputSuffix } from "../utils";
 
 
@@ -267,6 +268,8 @@ export const SplitSpirit = () => {
   const [outputDir, setOutputDir] = useState<string>(initialParameters.outputDir);
   const [filepaths, setFilepaths] = useState<string[]>(initialParameters.filepaths);
   const [previewImgPath, setPreviewImgPath] = useState<string>(initialParameters.previewImgPath);
+  // 文件夹模式下点击缩略图后打开的图片详情预览。
+  const [folderPreviewImgPath, setFolderPreviewImgPath] = useState<string>("");
   const [isFolder, setIsFolder] = useState(initialParameters.isFolder);
   const [imageCount, setImageCount] = useState(initialParameters.isFolder ? 0 : initialParameters.filepaths.length);
   const [scanning, setScanning] = useState(initialParameters.isFolder && initialParameters.filepaths.length > 0);
@@ -317,6 +320,7 @@ export const SplitSpirit = () => {
     setFilepaths(paths);
     setIsFolder(folder);
     setSplitResult(null);
+    setFolderPreviewImgPath("");
 
     if (folder) {
       setPreviewImgPath("");
@@ -517,20 +521,29 @@ export const SplitSpirit = () => {
           </CardFooter>
         </Card>
         <Card style={{ flex: 1, minWidth: 0 }}>
-          {previewImgPath ? (
+          {isFolder ? (
+            <>
+              <MxThumbnailGrid
+                key={filepaths.join("|")}
+                srcPaths={filepaths}
+                style={folderPreviewImgPath ? { display: "none" } : undefined}
+                onSelect={setFolderPreviewImgPath}
+              />
+              {folderPreviewImgPath && (
+                <MxImage
+                  filePath={folderPreviewImgPath}
+                  row={options.splitRowNum}
+                  col={options.splitColNum}
+                  autoSplit={options.splitAuto}
+                  onBack={() => setFolderPreviewImgPath("")}
+                />
+              )}
+            </>
+          ) : previewImgPath ? (
             <MxImage filePath={previewImgPath} row={options.splitRowNum} col={options.splitColNum} autoSplit={options.splitAuto} />
           ) : (
-            <h1>
-              {filepaths.length === 0
-                ? "先选择文件/文件夹"
-                : isFolder
-                  ? scanning
-                    ? "正在统计图片数量…"
-                    : `文件夹模式：共 ${imageCount} 张图片`
-                  : "无法预览所选文件"}
-            </h1>
-          )
-          }
+            <h1>{filepaths.length === 0 ? "先选择文件/文件夹" : "无法预览所选文件"}</h1>
+          )}
         </Card>
       </div>
 

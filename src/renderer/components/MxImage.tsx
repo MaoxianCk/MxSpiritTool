@@ -67,6 +67,9 @@ const useStyles = makeStyles({
     alignItems: "center",
     gap: "2px",
   },
+  backButton: {
+    marginRight: "auto",
+  },
   zoomButton: {
     minWidth: "auto",
     paddingInline: "6px",
@@ -118,9 +121,11 @@ export interface MxImageProps {
   row: number;
   col: number;
   autoSplit: boolean;
+  /** 提供后会在工具栏左侧显示「返回」按钮。 */
+  onBack?: () => void;
 }
 
-export const MxImage = ({ className, style, filePath, row, col, autoSplit }: MxImageProps) => {
+export const MxImage = ({ className, style, filePath, row, col, autoSplit, onBack }: MxImageProps) => {
   const styles = useStyles();
   const viewportRef = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
@@ -263,44 +268,58 @@ export const MxImage = ({ className, style, filePath, row, col, autoSplit }: MxI
 
   return (
     <div className={mergeClasses(styles.root, className)} style={style}>
-      {info && (
+      {(info || onBack) && (
         <div className={styles.toolbar}>
-          <Button
-            className={styles.zoomButton}
-            appearance="subtle"
-            size="small"
-            title="适应窗口"
-            onClick={() => setZoom(1)}
-          >
-            适应窗口
-          </Button>
-          <Button
-            className={styles.zoomButton}
-            appearance="subtle"
-            size="small"
-            title="缩小"
-            onClick={() => setZoom(zoom / ZOOM_STEP)}
-          >
-            −
-          </Button>
-          <Button
-            className={styles.zoomButton}
-            appearance="subtle"
-            size="small"
-            title="重置为适应窗口"
-            onClick={() => setZoom(1)}
-          >
-            {Math.round(zoom * 100)}%
-          </Button>
-          <Button
-            className={styles.zoomButton}
-            appearance="subtle"
-            size="small"
-            title="放大"
-            onClick={() => setZoom(zoom * ZOOM_STEP)}
-          >
-            +
-          </Button>
+          {onBack && (
+            <Button
+              className={mergeClasses(styles.zoomButton, styles.backButton)}
+              appearance="subtle"
+              size="small"
+              onClick={onBack}
+            >
+              返回
+            </Button>
+          )}
+          {info && (
+            <>
+              <Button
+                className={styles.zoomButton}
+                appearance="subtle"
+                size="small"
+                title="适应窗口"
+                onClick={() => setZoom(1)}
+              >
+                适应窗口
+              </Button>
+              <Button
+                className={styles.zoomButton}
+                appearance="subtle"
+                size="small"
+                title="缩小"
+                onClick={() => setZoom(zoom / ZOOM_STEP)}
+              >
+                −
+              </Button>
+              <Button
+                className={styles.zoomButton}
+                appearance="subtle"
+                size="small"
+                title="重置为适应窗口"
+                onClick={() => setZoom(1)}
+              >
+                {Math.round(zoom * 100)}%
+              </Button>
+              <Button
+                className={styles.zoomButton}
+                appearance="subtle"
+                size="small"
+                title="放大"
+                onClick={() => setZoom(zoom * ZOOM_STEP)}
+              >
+                +
+              </Button>
+            </>
+          )}
         </div>
       )}
       <div

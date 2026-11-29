@@ -7,6 +7,8 @@
 export const IpcChannels = {
   getVersions: "app:get-versions",
   readImageFile: "app:read-image-file",
+  readImageThumbnail: "app:read-image-thumbnail",
+  listImages: "app:list-images",
   splitImages: "app:split-images",
   scanImages: "app:scan-images",
   openPath: "app:open-path",
@@ -85,12 +87,34 @@ export interface ScanImagesOptions {
 }
 
 /**
+ * Options for listing the image files under the given paths page by page.
+ */
+export interface ListImagesOptions {
+  srcPaths: string[];
+  isRecursive?: boolean;
+  /** Number of files to skip; defaults to 0. */
+  offset?: number;
+  /** Maximum number of files to return; defaults to 24. */
+  limit?: number;
+}
+
+export interface ListImagesResult {
+  /** Total number of image files found, ignoring offset/limit. */
+  total: number;
+  /** File paths on the requested page. */
+  files: string[];
+}
+
+/**
  * The API exposed to the renderer on `window.api` via the preload bridge.
  */
 export interface RendererApi {
   getVersions: () => Promise<Versions>;
   openFile: (options?: OpenFileOptions) => Promise<string[] | null>;
   readImageFile: (filePath: string) => Promise<ImageFileInfo>;
+  /** Returns a downscaled data URL suitable for rendering thumbnails. */
+  readImageThumbnail: (filePath: string) => Promise<string>;
+  listImages: (options: ListImagesOptions) => Promise<ListImagesResult>;
   splitImages: (options: SplitImagesOptions) => Promise<SplitImagesResult>;
   scanImages: (options: ScanImagesOptions) => Promise<number>;
   openPath: (path: string) => Promise<void>;
